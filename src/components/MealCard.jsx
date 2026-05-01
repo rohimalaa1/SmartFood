@@ -16,9 +16,20 @@ export default function MealCard({ meal, onFavoriteToggle, isFavorite, rating = 
   const isFree = userPoints >= 100 && meal.isSurplus;
   const displayPrice = isFree ? 0 : (meal.discountPrice || meal.price);
 
+  // ✅ وظيفة للتحقق من تسجيل الدخول
+  const requireAuth = (actionName) => {
+    if (!user) {
+      alert(`يرجى تسجيل الدخول أولاً لتتمكن من ${actionName}`);
+      navigate('/register');
+      return false;
+    }
+    return true;
+  };
+
   const handleFavorite = async (e) => {
     e.stopPropagation();
-    if (!user) return alert('يرجى تسجيل الدخول أولاً');
+    if (!requireAuth('إضافة المفضلة')) return;
+    
     const mealIdString = String(meal._id);
     try {
       if (isFavorite) {
@@ -35,7 +46,7 @@ export default function MealCard({ meal, onFavoriteToggle, isFavorite, rating = 
 
   const handleAddToCart = (e) => {
     e?.stopPropagation();
-    if (!user) return alert('يرجى تسجيل الدخول أولاً');
+    if (!requireAuth('إضافة الوجبة إلى السلة')) return;
     addToCart(meal, 1);
     setShowModal(false);
     alert('تمت إضافة الوجبة إلى السلة');
@@ -43,7 +54,7 @@ export default function MealCard({ meal, onFavoriteToggle, isFavorite, rating = 
 
   const handleOrder = (e) => {
     e?.stopPropagation();
-    if (!user) return alert('يرجى تسجيل الدخول أولاً');
+    if (!requireAuth('الشراء')) return;
     navigate('/order', {
       state: { meal, usedPoints: isFree ? 100 : 0 }
     });

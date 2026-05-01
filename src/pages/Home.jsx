@@ -30,7 +30,7 @@ export default function Home() {
   useEffect(() => {
     loadData();
     fetchRestaurantReviews();
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     if (searchTerm.trim() === '') {
@@ -63,34 +63,20 @@ export default function Home() {
         setAllMeals(mealsRes.data);
         setMeals(mealsRes.data);
       }
+    } catch (err) {
+      console.error('❌ Error loading meals:', err);
+    }
 
-      // جلب التقييمات
-      const reviewsMap = {};
-      for (const meal of mealsRes.data) {
-        try {
-          const res = await API.get(`/reviews/meal/${meal._id}`);
-          reviewsMap[meal._id] = {
-            avgRating: res.data.averageRating || 0,
-            totalReviews: res.data.totalReviews || 0
-          };
-        } catch (err) {
-          reviewsMap[meal._id] = { avgRating: 0, totalReviews: 0 };
-        }
-      }
-      setReviewsData(reviewsMap);
-
-      // جلب المفضلة فقط إذا كان المستخدم مسجلاً
+    try {
       if (user) {
         const favsRes = await API.get('/favorites');
         setFavorites(favsRes.data.map(meal => meal._id.toString()));
-      } else {
-        setFavorites([]);
       }
     } catch (err) {
-      console.error('❌ Error loading meals:', err);
-    } finally {
-      setLoading(false);
+      console.error('❌ Error loading favorites:', err);
     }
+
+    setLoading(false);
   };
 
   const fetchRestaurantReviews = async () => {
@@ -133,48 +119,16 @@ export default function Home() {
     }
   };
 
-  const toggleFavorite = async (id) => {
-    // ✅ منع إضافة المفضلة للمستخدم غير المسجل
-    if (!user) {
-      alert('يرجى تسجيل الدخول أولاً لإضافة المفضلة');
-      navigate('/login');
-      return;
-    }
-    
+  const toggleFavorite = (id) => {
     const idStr = id.toString();
-    const isFavorite = favorites.includes(idStr);
-    
-    // تحديث الواجهة فوراً
     setFavorites(prev =>
-      isFavorite ? prev.filter(f => f !== idStr) : [...prev, idStr]
+      prev.includes(idStr)
+        ? prev.filter(f => f !== idStr)
+        : [...prev, idStr]
     );
-    
-    // إرسال الطلب إلى الخادم
-    try {
-      if (isFavorite) {
-        await API.delete(`/favorites/${idStr}`);
-      } else {
-        await API.post('/favorites', { mealId: idStr });
-      }
-    } catch (err) {
-      // في حالة الخطأ، نرجع الحالة السابقة
-      setFavorites(prev =>
-        isFavorite ? [...prev, idStr] : prev.filter(f => f !== idStr)
-      );
-      console.error('Favorite error:', err);
-      alert('حدث خطأ');
-    }
   };
 
-  const handleBuy = (meal) => {
-    // ✅ منع الشراء للمستخدم غير المسجل
-    if (!user) {
-      alert('يرجى تسجيل الدخول أولاً للشراء');
-      navigate('/login');
-      return;
-    }
-    navigate('/order', { state: { meal } });
-  };
+  const handleBuy = (meal) => navigate('/order', { state: { meal } });
 
   const handleClearSearch = () => {
     setSearchTerm('');
