@@ -18,6 +18,7 @@ import MealDetail from './pages/MealDetails';
 import Cart from './pages/Cart';
 import PaymentSuccess from './pages/PaymentSuccess';
 import { Toaster } from "react-hot-toast";
+
 function AppRoutes() {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -33,17 +34,22 @@ function AppRoutes() {
   return (
     <>
       <Routes>
-        <Route path="/" element={user ? <Navigate to="/home" /> : <Navigate to="/register" />} />
+        {/* ✅ الصفحة الرئيسية: "/" تظهر Home دائماً (للمستخدم وغير المستخدم) */}
+        <Route path="/" element={<Home />} />
+        <Route path="/home" element={<Home />} />
+        
+        {/* ✅ صفحات المصادقة - تعيد التوجيه إلى Home إذا كان المستخدم مسجلاً */}
         <Route path="/register" element={user ? <Navigate to="/home" /> : <Register />} />
         <Route path="/verify-otp" element={user ? <Navigate to="/home" /> : <VerifyOtp />} />
         <Route path="/login" element={user ? <Navigate to="/home" /> : <Login />} />
-        <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+        
+        {/* ✅ صفحات محمية (تتطلب تسجيل دخول) */}
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
         <Route path="/order" element={<ProtectedRoute><Order /></ProtectedRoute>} />
-        <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-        <Route path="/meal/:id" element={<ProtectedRoute><MealDetail /></ProtectedRoute>} />
         <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
+        <Route path="/meal/:id" element={<MealDetail />} />
+        <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
       </Routes>
       {showFooter && <Footer />}
@@ -54,10 +60,7 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
-      <Toaster
-  position="top-center"
-  reverseOrder={false}
-/>
+      <Toaster position="top-center" reverseOrder={false} />
       <CartProvider>
         <BrowserRouter>
           <LoadScript googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}>
